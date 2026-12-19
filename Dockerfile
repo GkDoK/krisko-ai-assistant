@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home appuser
+RUN pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt && useradd --create-home appuser && mkdir -p /home/appuser/.cache && chown -R appuser:appuser /home/appuser/.cache
 COPY app ./app
 COPY alembic.ini .
 COPY migrations ./migrations
