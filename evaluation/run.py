@@ -1,6 +1,7 @@
 """Run only against a fresh, disposable local database."""
 import argparse
 import json
+import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -23,7 +24,9 @@ def main():
     for case in dataset["cases"]:
         question = case["question"]
         hits = post(args.base, "/search", {"query": question, "limit": 5})
+        started = time.perf_counter()
         result = post(args.base, "/ask", {"question": question})
+        latency_ms = round((time.perf_counter() - started) * 1000)
         source = case["source"]
         retrieved = any(h["title"] == source for h in hits) if source else None
         cited = any(h["title"] == source for h in result["sources"]) if source else not result["sources"]
@@ -31,9 +34,9 @@ def main():
         passed = cited and (case["expected"] in answer if source else not result["sources"])
         if case.get("forbidden"):
             passed = passed and case["forbidden"] not in answer
-        rows.append({"question": question, "retrieved": retrieved, "passed": passed, "answer": answer, "retrieval_scores": [{"title": h["title"], "score": h["score"]} for h in hits], "cited_sources": [h["title"] for h in result["sources"]]})
+        rows.append({"question": question, "retrieved": retrieved, "passed": passed, "answer": answer, "latency_ms": latency_ms, "abstained": not result["sources"], "retrieval_scores": [{"title": h["title"], "score": h["score"]} for h in hits], "cited_sources": [h["title"] for h in result["sources"]]})
     relevant = [r for r in rows if r["retrieved"] is not None]
-    report = {"recall_at_5": sum(r["retrieved"] for r in relevant)/len(relevant), "heuristic_pass_rate": sum(r["passed"] for r in rows)/len(rows), "cases": rows}
+    report = {"recall_at_5": sum(r["retrieved"] for r in relevant)/len(relevant), "heuristic_pass_rate": sum(r["passed"] for r in rows)/len(rows), "mean_answer_latency_ms": round(sum(r["latency_ms"] for r in rows)/len(rows)), "cases": rows}
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if all(r["passed"] for r in rows) else 1
 
