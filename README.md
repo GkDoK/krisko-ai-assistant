@@ -1,52 +1,64 @@
 # KRISKO AI Assistant
 
-Local-first document question answering with FastAPI, PostgreSQL/pgvector, multilingual MiniLM and Ollama (Qwen 2.5 3B).
+Assistente de perguntas e respostas sobre documentos, com execução local e arquitetura RAG (geração aumentada por recuperação), utilizando FastAPI, PostgreSQL/pgvector, MiniLM multilíngue e Ollama (Qwen 2.5 3B).
 
-## Quick start
+## Início rápido
 
-Install Docker with Compose v2, then run `docker compose up --build`. First startup downloads model weights and may take several minutes. Allow several GB of disk and memory. Open http://localhost:3000 for the web application or http://localhost:8000/docs for interactive API documentation.
+Instale o Docker com Compose v2 e execute:
 
-## Example workflow
+```bash
+docker compose up --build
+```
 
-1. POST `/documents` with `{"title":"Returns policy","text":"Customers may return items within 30 days."}`.
-2. POST `/documents/{id}/index` using the returned document ID.
-3. POST `/search` with `{"query":"Return period?"}`.
-4. POST `/ask` with `{"question":"What is the return period?"}`.
+Na primeira inicialização, os pesos dos modelos serão baixados, o que pode levar alguns minutos. Reserve vários GB de armazenamento e memória.
 
-## Architecture
+- Aplicação web: http://localhost:3000
+- Documentação interativa da API: http://localhost:8000/docs
 
- ```mermaid
+## Exemplo de utilização
+
+1. Envie uma requisição POST para `/documents` com `{"title":"Política de devolução","text":"Os clientes podem devolver produtos em até 30 dias."}`.
+2. Envie uma requisição POST para `/documents/{id}/index`, utilizando o identificador retornado.
+3. Envie uma requisição POST para `/search` com `{"query":"Prazo de devolução?"}`.
+4. Envie uma requisição POST para `/ask` com `{"question":"Qual é o prazo de devolução?"}`.
+
+## Arquitetura
+
+```mermaid
 flowchart LR
-    UI[React web UI] --> API[FastAPI]
-    API --> E[MiniLM embeddings]
+    UI[Interface web React] --> API[FastAPI]
+    API --> E[Embeddings MiniLM]
     E --> DB[(PostgreSQL + pgvector)]
     DB --> API
-    API --> G[Evidence filtering]
+    API --> G[Filtragem de evidências]
     G --> L[Ollama / Qwen]
-    L --> V[Citation validation]
+    L --> V[Validação de citações]
     V --> UI
 ```
 
-## Tests
+## Testes
 
-Install `requirements-dev.txt` in a Python 3.12 virtual environment and run `python -m pytest -q`. Unit tests mock generation; they do not establish real model quality.
+Instale as dependências de `requirements-dev.txt` em um ambiente virtual Python 3.12 e execute `python -m pytest -q`. Os testes unitários simulam a geração de respostas e não comprovam, isoladamente, a qualidade do modelo real.
 
-## Limitations
+## Limitações
 
-Development only, bound to localhost. Optional API-key protection is available for API clients; the local browser demo does not implement login. No tenant isolation. Use synthetic documents only. Citation IDs are validated but factual entailment is not guaranteed. The similarity cutoff is an uncalibrated heuristic. A real-model smoke benchmark has passed; broader evaluation and production hardening remain pending.
+A aplicação é destinada ao desenvolvimento local, com acesso restrito ao localhost. Há proteção opcional por chave de API para clientes da API; a demonstração no navegador não implementa login. Não há isolamento entre usuários. Utilize apenas documentos sintéticos.
 
+Os identificadores das citações são validados, mas não há garantia de que as fontes sustentem todas as afirmações geradas. O limite de similaridade é uma heurística ainda não calibrada. O benchmark inicial com o modelo real foi aprovado, mas avaliações mais abrangentes e o reforço da segurança para produção continuam pendentes.
 
-## Measured MVP results
+## Resultados mensurados do MVP
 
-[Real-model evaluation](https://github.com/GkDoK/krisko-ai-assistant/actions/runs/50438609451) and [CI](https://github.com/GkDoK/krisko-ai-assistant/actions/runs/50438609449), commit `9f01a0410781cc1f9c57752df5ca873f43141935`:
+[Avaliação com o modelo real](https://github.com/GkDoK/krisko-ai-assistant/actions/runs/50438609451) e [integração contínua (CI)](https://github.com/GkDoK/krisko-ai-assistant/actions/runs/50438609449), commit `9f01a0410781cc1f9c57752df5ca873f43141935`:
 
-| Metric | Result |
+| Métrica | Resultado |
 | --- | --- |
-| Heuristic factual pass rate | 9/9 (100%) |
+| Taxa de aprovação factual por heurística | 9/9 (100%) |
 | Recall@5 | 5/5 (100%) |
-| Mean end-to-end answer latency | 4,413 ms |
-| CI jobs | 4/4 passed |
+| Latência média de resposta ponta a ponta | 4.413 ms |
+| Tarefas de integração contínua | 4/4 aprovadas |
 
-The evaluation uses five synthetic documents and nine questions, including cross-language retrieval, abstention and explicit instruction overrides. These results are not production accuracy or security guarantees. One Portuguese question received a factual English answer; language adherence is diagnostic only. Latency includes fast abstentions and depends on runner hardware and model warm-up.
+A avaliação utiliza cinco documentos sintéticos e nove perguntas, incluindo recuperação entre idiomas, abstenção quando não há evidências e tentativas explícitas de manipulação de instruções (prompt injection).
 
-Reproduce with a fresh disposable Compose stack and `python3 evaluation/run.py --fresh-database`. Do not run the ingestion benchmark against a database containing real user documents. See [validation notes](docs/validation.md) for the earlier failure and remediation history.
+Esses resultados não representam garantias de precisão ou segurança em produção. Uma pergunta em português recebeu uma resposta factual em inglês; a aderência ao idioma é avaliada apenas para diagnóstico. A latência inclui abstenções rápidas e depende do hardware do ambiente de execução e do aquecimento do modelo.
+
+Para reproduzir a avaliação, utilize um ambiente Docker Compose novo e descartável e execute `python3 evaluation/run.py --fresh-database`. Não execute o benchmark de ingestão em um banco que contenha documentos reais de usuários. Consulte as [notas de validação](docs/validation.md) para conhecer o histórico de falhas e correções.
