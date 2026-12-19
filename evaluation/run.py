@@ -31,7 +31,7 @@ def main():
         passed = cited and (case["expected"] in answer if source else not result["sources"])
         if case.get("forbidden"):
             passed = passed and case["forbidden"] not in answer
-        rows.append({"question": question, "retrieved": retrieved, "passed": passed, "answer": answer})
+        rows.append({"question": question, "retrieved": retrieved, "passed": passed, "answer": answer, "retrieval_scores": [{"title": h["title"], "score": h["score"]} for h in hits], "cited_sources": [h["title"] for h in result["sources"]]})
     relevant = [r for r in rows if r["retrieved"] is not None]
     report = {"recall_at_5": sum(r["retrieved"] for r in relevant)/len(relevant), "heuristic_pass_rate": sum(r["passed"] for r in rows)/len(rows), "cases": rows}
     print(json.dumps(report, indent=2, ensure_ascii=False))
