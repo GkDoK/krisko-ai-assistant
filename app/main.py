@@ -1,12 +1,13 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from fastapi import HTTPException
 from app.db import engine
 from app.documents import router as documents_router
+from app.retrieval import router as retrieval_router
 
 app = FastAPI(title="KRISKO AI Assistant", version="0.1.0")
 app.include_router(documents_router)
+app.include_router(retrieval_router)
 
 @app.get("/health")
 def health():
