@@ -4,7 +4,7 @@ Local-first document question answering with FastAPI, PostgreSQL/pgvector, multi
 
 ## Quick start
 
-Install Docker with Compose v2, then run `docker compose up --build`. First startup downloads model weights and may take several minutes. Allow several GB of disk and memory. Open http://localhost:8000/docs for interactive API documentation.
+Install Docker with Compose v2, then run `docker compose up --build`. First startup downloads model weights and may take several minutes. Allow several GB of disk and memory. Open http://localhost:3000 for the web application or http://localhost:8000/docs for interactive API documentation.
 
 ## Example workflow
 
@@ -15,7 +15,17 @@ Install Docker with Compose v2, then run `docker compose up --build`. First star
 
 ## Architecture
 
-Client -> FastAPI -> MiniLM embeddings -> PostgreSQL/pgvector -> Ollama -> answer and source excerpts.
+ ```mermaid
+flowchart LR
+    UI[React web UI] --> API[FastAPI]
+    API --> E[MiniLM embeddings]
+    E --> DB[(PostgreSQL + pgvector)]
+    DB --> API
+    API --> G[Evidence filtering]
+    G --> L[Ollama / Qwen]
+    L --> V[Citation validation]
+    V --> UI
+```
 
 ## Tests
 
@@ -23,7 +33,7 @@ Install `requirements-dev.txt` in a Python 3.12 virtual environment and run `pyt
 
 ## Limitations
 
-Development only, bound to localhost. No authentication or tenant isolation yet. Use synthetic documents only. Citation IDs are validated but factual entailment is not guaranteed. The similarity cutoff is an uncalibrated heuristic. End-to-end validation and production hardening are pending.
+Development only, bound to localhost. Optional API-key protection is available for API clients; the local browser demo does not implement login. No tenant isolation. Use synthetic documents only. Citation IDs are validated but factual entailment is not guaranteed. The similarity cutoff is an uncalibrated heuristic. A real-model smoke benchmark has passed; broader evaluation and production hardening remain pending.
 
 
 ## Measured MVP results
