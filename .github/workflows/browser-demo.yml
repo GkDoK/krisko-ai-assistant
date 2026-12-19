@@ -7,7 +7,7 @@ on:
       - '.github/workflows/browser-demo.yml'
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
