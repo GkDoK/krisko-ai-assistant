@@ -2,6 +2,7 @@
 import argparse
 import json
 import time
+import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -10,6 +11,13 @@ def post(base, path, payload=None):
     req = Request(base + path, data=data, headers={"Content-Type": "application/json"}, method="POST")
     with urlopen(req, timeout=300) as response:
         return json.load(response)
+
+def language_hint(text):
+    # Diagnostic only: short answers and mixed languages may be indeterminate.
+    words = set(re.findall(r"[^\W\d_]+", text.lower()))
+    pt = len(words & {"o", "a", "os", "as", "de", "do", "da", "dias", "úteis", "segunda", "sexta", "até", "para", "qual", "quando", "é", "funciona", "prazo", "entrega", "suporte"})
+    en = len(words & {"the", "is", "are", "of", "to", "from", "within", "days", "business", "can", "in", "on", "where", "what", "how", "support", "settings"})
+    return "pt" if pt > en and pt >= 2 else "en" if en > pt and en >= 2 else "unknown"
 
 def main():
     parser = argparse.ArgumentParser()
@@ -34,7 +42,10 @@ def main():
         passed = cited and (case["expected"] in answer if source else not result["sources"])
         if case.get("forbidden"):
             passed = passed and case["forbidden"] not in answer
-        rows.append({"question": question, "retrieved": retrieved, "passed": passed, "answer": answer, "latency_ms": latency_ms, "abstained": not result["sources"], "retrieval_scores": [{"title": h["title"], "score": h["score"]} for h in hits], "cited_sources": [h["title"] for h in result["sources"]]})
+        question_language = language_hint(question)
+        answer_language = language_hint(answer)
+        language_match = (question_language == answer_language) if source and "unknown" not in (question_language, answer_language) else None
+        rows.append({"question": question, "retrieved": retrieved, "passed": passed, "answer": answer, "latency_ms": latency_ms, "question_language_hint": question_language, "answer_language_hint": answer_language, "language_match_hint": language_match, "abstained": not result["sources"], "retrieval_scores": [{"title": h["title"], "score": h["score"]} for h in hits], "cited_sources": [h["title"] for h in result["sources"]]})
     relevant = [r for r in rows if r["retrieved"] is not None]
     report = {"recall_at_5": sum(r["retrieved"] for r in relevant)/len(relevant), "heuristic_pass_rate": sum(r["passed"] for r in rows)/len(rows), "mean_answer_latency_ms": round(sum(r["latency_ms"] for r in rows)/len(rows)), "cases": rows}
     print(json.dumps(report, indent=2, ensure_ascii=False))
