@@ -1,0 +1,42 @@
+name: RAG evaluation
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/evaluation.yml'
+      - 'app/**'
+      - 'evaluation/**'
+      - 'compose.yaml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated stack
+        run: docker compose -p rag-eval up --build -d
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/ready; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Evaluate real model
+        run: |
+          set -o pipefail
+          python3 evaluation/run.py --fresh-database | tee evaluation-report.json
+      - name: Save report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-evaluation
+          path: evaluation-report.json
+      - name: Container logs
+        if: failure()
+        run: docker compose -p rag-eval logs --tail=100
+      - name: Cleanup isolated stack
+        if: always()
+        run: docker compose -p rag-eval down -v

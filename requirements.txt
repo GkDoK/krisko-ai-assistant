@@ -1,0 +1,8 @@
+fastapi==0.115.12
+uvicorn==0.34.2
+SQLAlchemy==2.0.40
+psycopg[binary]==3.2.9
+alembic==1.15.2
+pgvector==0.4.1
+sentence-transformers==4.1.0
+numpy==1.26.4
